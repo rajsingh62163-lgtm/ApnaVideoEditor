@@ -1,4 +1,3 @@
-
 name: Build Apna Video Editor APK
 
 on:
@@ -22,31 +21,18 @@ jobs:
       - name: Extract project
         run: |
           unzip -q ApnaVideoEditor_StartIO_Android_Project.zip -d project
-          ROOT=$(dirname "$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")
-          if [ -z "$ROOT" ]; then
-            echo "Gradle project settings not found"
-            find project -maxdepth 4 -type f
-            exit 1
-          fi
+          ROOT=$(dirname "$(find project -name gradlew -type f | head -1)")
           echo "PROJECT_ROOT=$ROOT" >> $GITHUB_ENV
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
       - name: Set Start.io App ID
         run: |
-          MANIFEST=$(find "$PROJECT_ROOT" -path '*/src/main/AndroidManifest.xml' -type f | head -1)
-          if [ -z "$MANIFEST" ]; then
-            echo "AndroidManifest.xml not found"
-            exit 1
-          fi
-          sed -i 's/YOUR_STARTIO_APP_ID/204276366/g' "$MANIFEST"
+          sed -i 's/YOUR_STARTIO_APP_ID/204276366/g' "$PROJECT_ROOT/app/src/main/AndroidManifest.xml"
 
       - name: Build APK
         run: |
           cd "$PROJECT_ROOT"
-          gradle assembleDebug
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
