@@ -22,30 +22,31 @@ jobs:
       - name: Extract project
         run: |
           unzip -q ApnaVideoEditor_StartIO_Android_Project.zip -d project
-          GRADLE=$(find project -name gradlew -type f | head -1)
-          if [ -z "$GRADLE" ]; then
-            echo "Gradle wrapper not found"
+          ROOT=$(dirname "$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")
+          if [ -z "$ROOT" ]; then
+            echo "Gradle project settings not found"
+            find project -maxdepth 4 -type f
             exit 1
           fi
-          ROOT=$(dirname "$GRADLE")
           echo "PROJECT_ROOT=$ROOT" >> $GITHUB_ENV
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Set Start.io App ID
         run: |
-          MANIFEST=$(find project -path '*/src/main/AndroidManifest.xml' -type f | head -1)
+          MANIFEST=$(find "$PROJECT_ROOT" -path '*/src/main/AndroidManifest.xml' -type f | head -1)
           if [ -z "$MANIFEST" ]; then
             echo "AndroidManifest.xml not found"
-            find project -name AndroidManifest.xml
             exit 1
           fi
           sed -i 's/YOUR_STARTIO_APP_ID/204276366/g' "$MANIFEST"
-          echo "Manifest found: $MANIFEST"
 
       - name: Build APK
         run: |
           cd "$PROJECT_ROOT"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
