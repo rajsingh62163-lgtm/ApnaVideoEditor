@@ -1,0 +1,43 @@
+
+name: Build Apna Video Editor APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ApnaVideoEditor_StartIO_Android_Project.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract project
+        run: |
+          unzip -q ApnaVideoEditor_StartIO_Android_Project.zip -d project
+          ROOT=$(dirname "$(find project -name gradlew -type f | head -1)")
+          echo "PROJECT_ROOT=$ROOT" >> $GITHUB_ENV
+
+      - name: Set Start.io App ID
+        run: |
+          sed -i 's/YOUR_STARTIO_APP_ID/204276366/g' "$PROJECT_ROOT/app/src/main/AndroidManifest.xml"
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_ROOT"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApnaVideoEditor-APK
+          path: project/**/build/outputs/apk/debug/*.apk
